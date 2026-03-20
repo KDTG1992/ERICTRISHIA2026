@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wedding RSVP</title>
+    <style>
+        body { font-family: 'Georgia', serif; background-color: #fdfaf8; color: #4a4a4a; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .card { background: white; padding: 40px; border-radius: 8px; shadow: 0 10px 30px rgba(0,0,0,0.05); border: 1px solid #e0d8d0; width: 100%; max-width: 450px; text-align: center; }
+        h1 { font-weight: normal; color: #a68b7c; letter-spacing: 2px; margin-bottom: 30px; }
+        input, select, button { width: 100%; padding: 12px; margin: 10px 0; border-radius: 4px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; }
+        button { background-color: #a68b7c; color: white; border: none; cursor: pointer; transition: 0.3s; margin-top: 20px; }
+        button:hover { background-color: #8e7466; }
+        .hidden { display: none; }
+        .welcome-msg { font-size: 1.2em; margin-bottom: 20px; color: #7a6356; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>M & K Wedding</h1>
+    
+    <div id="searchSection">
+        <p>Please enter your full name to find your invitation.</p>
+        <input type="text" id="nameInput" placeholder="First and Last Name">
+        <button onclick="searchGuest()">Search</button>
+    </div>
+
+    <div id="rsvpSection" class="hidden">
+        <div class="welcome-msg" id="guestGreeting"></div>
+        
+        <label for="attending">Will you be attending?</label>
+        <select id="attending" onchange="toggleDetails()">
+            <option value="">Select an option...</option>
+            <option value="yes">Yes, I'll be there!</option>
+            <option value="no">Regretfully declines</option>
+        </select>
+
+        <div id="detailsSection" class="hidden">
+            <label for="event">Which part will you attend?</label>
+            <select id="event">
+                <option value="both">Both Church Ceremony & Reception</option>
+                <option value="church">Church Ceremony Only</option>
+                <option value="reception">Reception Only</option>
+            </select>
+        </div>
+
+        <button onclick="submitResponse()">Submit RSVP</button>
+    </div>
+</div>
+
+<script>
+    // Guest list automatically extracted from your spreadsheet 
+    const guests = [
+        "Pablito Batac", "Chantelle Batac", "Emmanuel Maniulit", "Cherrie Tan Maniulit", "Milagros Batac", 
+        "Emmanuel Lim", "Jacklyn Lim", "Henry Perez", "Mayo Perez", "David De Leon", "Anne De Leon", 
+        "Dennis Wijangco", "Bob Henson", "Chito Tan", "Mildred Tan", "Raquel Young", "Joy Cuaso", 
+        "Toddy Cuaso", "Raquel Lacson", "Vina Cunanan", "Erwin Aniceto", "Percy Alviz", "Dean Alviz", 
+        "Tito Manikad", "Liberty Manikad", "Kirsten Aniceto", "Kevin Aniceto", "Christelle Paula Batac", 
+        "Robin Limjoco", "Krista Erika Batac", "Daniel Belando", "Kelsey Aniceto", "Sofia Aniceto", 
+        "Amaia Alviz", "Dino Alviz", "Cynthia Bada", "Alberta Perez", "Teresa Siccion", "Quey Lacson", 
+        "Jess Lacson", "Dan Batac", "Jacqueline Cortez", "Gian Alviz", "Errol Cunanan", "Angelica Cunanan", 
+        "Thomas Cunanan", "Theo Cunanan", "Nikki Tongol", "Carlo Tongol", "Yonzo Tongol", "Anthony Cortez", 
+        "Enzo Corte", "Jhovy Cortez", "Lizette Cortez", "Kingsley Cortez", "Anne Lorraine Cortez", 
+        "Quincey Cortez", "Baby Cortez", "Aaron Cortez", "Vince Cortez", "Julienne Cortez", "Danielle Cortez", 
+        "Michael Maniulit", "Danica Abrina", "Sabine Maniulit", "Ysabel Maniulit", "Carl Bolisay", 
+        "Koji Arboleda", "Alyanna Paunlagui", "Enzo Paunlagui", "Nara Mija Paunlagui", "Nimfa Roldan", 
+        "Novel Roldan", "Marilen Maniulit", "Katrina Maniulit", "Paula Maniulit", "Bethany Young-Ho", 
+        "Kevin Ho", "Maya Young-Ho", "Mariano Jr. Young", "Giovie Young", "Timothy Young", "Cecile Tan", 
+        "Justin Tan", "Jaden Tan", "Melissa Tan", "Arturo Gan", "Chi Chi Gan", "Kevin Denzel Gan", 
+        "Sean Chester Gan", "Bienvenido Soberano", "Henry Tan Sr.", "Bea Bondoc", "Macky Franco", 
+        "Bea Manikad", "Martin Concepcion", "Roren Araullo-Concepcion", "Lou Jesric Castolome", 
+        "Leo Adriano", "Patricia Adriano", "Roy Martin Sanchez", "Janine Sanchez", "Josh Javier", 
+        "Hanni Lopez", "Paolo Carido", "Sarah Carido", "Jerson Caalim", "Mary Clamar", "Levi Galzote", 
+        "Arbee Ann Galzote", "Casey Galzote", "Kat Ang", "Ian Santiago", "Dominic Padilla", "RJ Garcia", 
+        "Rominic Maclan", "Micha Fullero", "Katrina Calimag", "Martin Vestil", "Cecille Vestil", 
+        "Amaria Vestil", "Ava Vestil", "Marty Lugue", "Perry David", "Jandrei Lim", "Khel Sumastre", 
+        "Russell Guevarra", "Shaun Cunanan", "Wade Lim", "Morganne Lim", "Andrew De Leon", "Virgilo Maniulit", 
+        "Ofelia Maniulit", "Isaac Ebe", "Kiara Montalbo", "Beth Mangulabnan", "Mikhail Siy-hian", 
+        "Michael Cayago", "Ely Cayago", "Judith Gonzales", "Mafe Tan", "Sincere Paria", "Julie Anne dela Cruz", 
+        "Sandra Osoteo", "Anna Jose", "Amor Pizaro"
+    ];
+
+    function searchGuest() {
+        const input = document.getElementById('nameInput').value.toLowerCase().trim();
+        const found = guests.find(g => g.toLowerCase() === input);
+
+        if (found) {
+            document.getElementById('searchSection').classList.add('hidden');
+            document.getElementById('rsvpSection').classList.remove('hidden');
+            document.getElementById('guestGreeting').innerText = "Welcome, " + found + "!";
+        } else {
+            alert("Name not found. Please try entering your full name exactly as it appears on the guest list.");
+        }
+    }
+
+    function toggleDetails() {
+        const status = document.getElementById('attending').value;
+        const details = document.getElementById('detailsSection');
+        details.className = (status === 'yes') ? '' : 'hidden';
+    }
+
+    function submitResponse() {
+        alert("Thank you! Your response has been recorded locally. Next step: Connect this to a database!");
+    }
+</script>
+
+</body>
+</html>
